@@ -1,0 +1,39 @@
+name: SBOM (main)
+
+# Uploads this repo's SBOM to Dependency-Track as `main` when a merge changes its
+# dependencies. Report-only: it never fails or delays anything.
+# Seeded by merkle-ne-platform/merkle-iac-github, which also keeps the two sbom/ pins
+# below current. The rest of this file is yours to edit.
+# Convention: https://github.com/merkle-ne-platform/merkle-dependency-track#sboms-in-dependency-track
+on:
+  push:
+    branches: [main]
+    paths:
+      - '**/package-lock.json'
+      - '**/package.json'
+      - '**/pnpm-lock.yaml'
+      - '**/yarn.lock'
+      - '.github/workflows/sbom-main.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  sbom:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    continue-on-error: true
+    permissions:
+      contents: read
+      id-token: write
+      packages: read # the install reads private packages from GitHub Packages
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: merkle-ne-platform/.github/sbom/generate@00fe94d42925c564f0ed4537aa88388c232b78fb
+        with:
+          include-dev: true # main lists dev dependencies too, marked excluded
+      - uses: merkle-ne-platform/.github/sbom/upload@00fe94d42925c564f0ed4537aa88388c232b78fb
+        with:
+          version: main
